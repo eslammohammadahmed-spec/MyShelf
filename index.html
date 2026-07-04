@@ -1,0 +1,419 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MyShelf Ultimate Social Edition</title>
+    <style>
+        body { 
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            background-color: #0d0d0d; color: #fff; margin: 0; padding: 20px; padding-bottom: 100px; box-sizing: border-box; direction: ltr;
+        }
+        
+        .header { 
+            text-align: center; color: #bc96f3; font-size: 1.7em; margin-top: 10px; margin-bottom: 30px; font-weight: bold; letter-spacing: 2px; text-transform: uppercase;
+        }
+        
+        .section-container { margin-bottom: 25px; }
+        .section-title { 
+            color: #00cfc2; margin-bottom: 15px; font-size: 1.05em; font-weight: bold; display: flex; justify-content: space-between; align-items: center; letter-spacing: 0.5px;
+        }
+        
+        .add-btn { background: none; border: none; color: #00cfc2; font-size: 1.4em; cursor: pointer; padding: 0 5px; font-weight: 300; }
+
+        /* الكارت الرئيسي المستقر */
+        .card { 
+            background-color: #1e1e1e; padding: 18px 20px; border-radius: 14px; margin-bottom: 14px; 
+            display: flex; justify-content: space-between; align-items: center; box-shadow: 0 4px 12px rgba(0,0,0,0.5);
+            transition: all 0.2s ease;
+        }
+        
+        .card-left { display: flex; flex-direction: column; gap: 5px; flex-grow: 1; }
+        .card-left strong { font-size: 1.25em; color: #ffffff; font-weight: 600; }
+        .status-text { font-size: 0.9em; color: #8c8c8c; }
+        
+        /* التاقات */
+        .watch-on { font-size: 0.85em; color: #8c8c8c; display: flex; align-items: center; gap: 6px; margin-top: 4px; }
+        .badge { padding: 3px 8px; border-radius: 5px; font-weight: bold; font-size: 0.75em; letter-spacing: 0.5px; display: inline-block; }
+        .badge.default { background-color: #333; color: #fff; }
+
+        /* شريط التقدم */
+        .progress-container { margin-top: 8px; }
+        .progress-track { width: 140px; height: 6px; background-color: #2d2d2d; border-radius: 3px; overflow: hidden; }
+        .progress-bar { height: 100%; width: 0%; border-radius: 3px; transition: width 0.3s ease; }
+        .progress-teal { background-color: #00cfc2; }
+        .progress-purple { background-color: #a87ffb; }
+
+        /* التحكم الأيمن */
+        .card-right { display: flex; align-items: center; gap: 12px; flex-shrink: 0; }
+        .heart-icon { font-size: 1.35em; color: #ff3b6b; cursor: pointer; user-select: none; margin-right: 4px; }
+        .heart-liked { color: #ff3b3b; }
+
+        /* الأزرار */
+        .action-btn { 
+            border: none; padding: 10px 16px; border-radius: 10px; cursor: pointer; 
+            font-weight: bold; font-size: 0.95em; display: flex; align-items: center; gap: 6px;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.2);
+        }
+        .btn-purple { background-color: #4a00e0; color: #ffffff; }
+        .btn-teal { background-color: #00cfc2; color: #0d0d0d; }
+        .btn-dark { background-color: #2b2b2b; color: #ffffff; border: 1px solid #444; }
+        .btn-disabled { background-color: #2d2d2d; color: #666; cursor: default; box-shadow: none; }
+
+        /* شريط التنقل السفلي */
+        .nav-bar { 
+            position: fixed; bottom: 0; left: 0; right: 0; background-color: #161616; 
+            display: flex; justify-content: space-around; padding: 10px 0 14px 0; border-top: 1px solid #222; z-index: 999;
+        }
+        .nav-item { color: #8c8c8c; font-size: 0.85em; text-align: center; cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 6px; text-decoration: none; width: 20%; }
+        .nav-item .nav-emoji { font-size: 1.5em; display: block; }
+        .nav-item.active { color: #bc96f3; font-weight: bold; }
+
+        /* النوافذ (Modals) */
+        .modal { display: none; position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.85); justify-content: center; align-items: center; z-index: 9999; padding: 20px; }
+        .modal-content { background: #1e1e1e; padding: 25px; border-radius: 16px; width: 100%; max-width: 400px; box-sizing: border-box; }
+        .modal-content h3 { margin-top: 0; margin-bottom: 15px; color: #bc96f3; text-align: center;}
+        .modal-content input, .modal-content select { width: 100%; padding: 12px; margin: 10px 0; border-radius: 8px; border: 1px solid #444; background: #2d2d2d; color: white; font-size: 1em; box-sizing: border-box; outline: none; }
+        .modal-buttons { display: flex; gap: 10px; margin-top: 15px; }
+    </style>
+</head>
+<body>
+
+    <div class="header">MY SHELF</div>
+
+    <div id="sections">
+        <div class="section-container">
+            <div class="section-title"><span>🎬 MOVIES (WATCHING TONIGHT)</span><button class="add-btn" onclick="window.openAddModal('movie')">+</button></div>
+            <div id="movieList"></div>
+        </div>
+        <div class="section-container">
+            <div class="section-title"><span>📺 TV SHOWS (CONTINUE)</span><button class="add-btn" onclick="window.openAddModal('tv')">+</button></div>
+            <div id="tvList"></div>
+        </div>
+        <div class="section-container">
+            <div class="section-title"><span>📚 BOOKS (READING)</span><button class="add-btn" onclick="window.openAddModal('book')">+</button></div>
+            <div id="bookList"></div>
+        </div>
+        <div class="section-container">
+            <div class="section-title"><span>🎮 GAMES (NOW PLAYING)</span><button class="add-btn" onclick="window.openAddModal('game')">+</button></div>
+            <div id="gameList"></div>
+        </div>
+    </div>
+
+    <!-- شريط التنقل السفلي -->
+    <div class="nav-bar">
+        <div class="nav-item active"><span class="nav-emoji">🏠</span><div>Home</div></div>
+        <div class="nav-item"><span class="nav-emoji">🔍</span><div>Search</div></div>
+        <div class="nav-item"><span class="nav-emoji">👥</span><div>Community</div></div>
+        <div class="nav-item"><span class="nav-emoji">👤</span><div>Profile</div></div>
+    </div>
+
+    <!-- مودال الإضافة الجاهز -->
+    <div id="addModal" class="modal">
+        <div class="modal-content">
+            <h3>Add New Item</h3>
+            <input type="text" id="itemName" placeholder="Item Name">
+            <input type="text" id="itemPlatform" placeholder="Platform Badge (NETFLIX, PC, etc.)">
+            <select id="itemStateSelect"></select>
+
+            <div id="tvFields" style="display:none; gap:10px;">
+                <input type="number" id="tvSeason" placeholder="Season #" style="width:50%">
+                <input type="number" id="tvEpisode" placeholder="Episode #" style="width:50%">
+            </div>
+            <div id="bookFields" style="display:none; gap:10px;">
+                <input type="number" id="bookCurrentPage" placeholder="Current Page" style="width:50%">
+                <input type="number" id="bookTotalPages" placeholder="Total Pages" style="width:50%">
+            </div>
+            <div id="gameFields" style="display:none;">
+                <input type="number" id="gameProgress" placeholder="Progress %" min="0" max="100">
+            </div>
+
+            <div class="modal-buttons">
+                <button class="action-btn btn-purple" onclick="window.saveItem()" style="width: 50%; justify-content: center;">Save</button>
+                <button class="action-btn" style="background:#444; color:white; width: 50%; justify-content: center;" onclick="window.closeAddModal()">Cancel</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- مودال التعديل الشامل المستقر -->
+    <div id="editModal" class="modal">
+        <div class="modal-content">
+            <h3>Edit Item Details</h3>
+            <input type="text" id="editItemName" placeholder="Item Name">
+            <input type="text" id="editItemPlatform" placeholder="Platform Badge">
+            <select id="editItemStateSelect"></select>
+
+            <div id="editTvFields" style="display:none; gap:10px;">
+                <input type="number" id="editTvSeason" placeholder="Season #">
+                <input type="number" id="editTvEpisode" placeholder="Episode #">
+            </div>
+            <div id="editBookFields" style="display:none; gap:10px;">
+                <input type="number" id="editBookCurrentPage" placeholder="Current Page">
+                <input type="number" id="editBookTotalPages" placeholder="Total Pages">
+            </div>
+            <div id="editGameFields" style="display:none;">
+                <input type="number" id="editGameProgress" placeholder="Progress %" min="0" max="100">
+            </div>
+
+            <div class="modal-buttons">
+                <button class="action-btn btn-teal" onclick="window.saveEditItem()" style="width: 50%; justify-content: center;">Update</button>
+                <button class="action-btn" style="background:#444; color:white; width: 50%; justify-content: center;" onclick="window.closeEditModal()">Cancel</button>
+            </div>
+        </div>
+    </div>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+        import { getFirestore, collection, getDocs, addDoc, doc, updateDoc } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+        const firebaseConfig = {
+            apiKey: "AIzaSyDtPzlMcYTHYnfqh90fbg2-F0BduQW2u5w",
+            authDomain: "myshelf-4169d.firebaseapp.com",
+            projectId: "myshelf-4169d",
+            storageBucket: "myshelf-4169d.firebasestorage.app",
+            messagingSenderId: "947616260466",
+            appId: "1:947616260466:web:122db4b3e569b45dd9bdeb"
+        };
+
+        const app = initializeApp(firebaseConfig);
+        const db = getFirestore(app);
+
+        let currentType = "";
+        let currentEditId = "";
+        window.shelfItems = {}; // الكاش المحلي لمنع إعادة التحميل العشوائي
+
+        // محرك توليد محتوى الكارت الموحد
+        function getCardInnerHtml(id, data) {
+            let statusText = "";
+            let btnHTML = "";
+            let progressHTML = "";
+
+            if (data.type === 'movie') {
+                statusText = data.state === 'watched' ? "Status: Watched 🎬" : "Status: Ready to watch";
+                btnHTML = data.state === 'watched' ? `<button class="action-btn btn-disabled">✓ Watched</button>` : `<button class="action-btn btn-purple" onclick="window.handleSmartAction('${id}', 'movie', this)">🎬 Watch</button>`;
+            } else if (data.type === 'tv') {
+                let s = String(data.tvSeason || 1).padStart(2, '0');
+                let e = String(data.tvEpisode || 1).padStart(2, '0');
+                statusText = `Next: S${s} • E${e}`;
+                btnHTML = `<button class="action-btn btn-purple" data-sec="${data.tvSeason}" data-ep="${data.tvEpisode}" onclick="window.handleSmartAction('${id}', 'tv', this)">+ Check</button>`;
+            } else if (data.type === 'book') {
+                statusText = data.state === 'completed' ? "Status: Completed 📚" : "Status: Reading";
+                const pct = Math.min(((data.currentPage || 0) / (data.totalPages || 100)) * 100, 100);
+                progressHTML = `
+                    <div class="progress-container">
+                        <div class="status-text" style="margin-bottom:2px; font-size:0.85em;">Page ${data.currentPage || 0} of ${data.totalPages || 100}</div>
+                        <div class="progress-track"><div class="progress-bar progress-teal" style="width: ${pct}%"></div></div>
+                    </div>`;
+                btnHTML = `<button class="action-btn btn-teal" onclick="window.openEditModal('${id}')">✍️ Edit</button>`;
+            } else if (data.type === 'game') {
+                statusText = data.state === 'beaten' ? "Status: Beaten 🎮" : "Status: Now Playing";
+                progressHTML = `
+                    <div class="progress-container">
+                        <div class="status-text" style="margin-bottom:2px; font-size:0.85em;">Story Progress: ${data.progress || 0}%</div>
+                        <div class="progress-track"><div class="progress-bar progress-purple" style="width: ${data.progress || 0}%"></div></div>
+                    </div>`;
+                btnHTML = data.state === 'beaten' ? `<button class="action-btn btn-disabled">🎮 Beat</button>` : `<button class="action-btn btn-purple" onclick="window.openEditModal('${id}')">🎮 Beat</button>`;
+            }
+
+            let platformHTML = data.platform ? `<div class="watch-on">Platform: <span class="badge default">${data.platform}</span></div>` : "";
+            const heartIcon = data.isLiked ? "❤️" : "♡";
+            const heartClass = data.isLiked ? "heart-icon heart-liked" : "heart-icon";
+            let editIconHTML = `<button class="action-btn btn-dark" style="padding: 10px 12px;" onclick="window.openEditModal('${id}')">✏️</button>`;
+
+            return `
+                <div class="card-left">
+                    <strong>${data.name}</strong>
+                    <div id="status-label-${id}" class="status-text">${statusText}</div>
+                    ${platformHTML}
+                    ${progressHTML}
+                </div>
+                <div class="card-right">
+                    <span class="${heartClass}" onclick="window.toggleLike(this, '${id}', ${!!data.isLiked})">${heartIcon}</span>
+                    ${editIconHTML}
+                    ${btnHTML}
+                </div>
+            `;
+        }
+
+        window.openAddModal = (type) => { 
+            currentType = type; 
+            document.getElementById('addModal').style.display = 'flex'; 
+            const select = document.getElementById('itemStateSelect');
+            document.getElementById('tvFields').style.display = 'none';
+            document.getElementById('bookFields').style.display = 'none';
+            document.getElementById('gameFields').style.display = 'none';
+            
+            if (type === 'movie' || type === 'tv') {
+                select.innerHTML = `<option value="watchlist">Add to Watchlist</option><option value="watched">Mark as Watched</option>`;
+                if(type === 'tv') document.getElementById('tvFields').style.display = 'flex';
+            } else if (type === 'book') {
+                select.innerHTML = `<option value="reading">Currently Reading</option><option value="completed">Completed</option>`;
+                document.getElementById('bookFields').style.display = 'flex';
+            } else if (type === 'game') {
+                select.innerHTML = `<option value="playing">Currently Playing</option><option value="beaten">Beaten / Completed</option>`;
+                document.getElementById('gameFields').style.display = 'flex';
+            }
+        };
+        window.closeAddModal = () => { document.getElementById('addModal').style.display = 'none'; };
+
+        window.openEditModal = (id) => {
+            const item = window.shelfItems[id];
+            currentEditId = id;
+            document.getElementById('editItemName').value = item.name;
+            document.getElementById('editItemPlatform').value = item.platform || "";
+            
+            const select = document.getElementById('editItemStateSelect');
+            const tv = document.getElementById('editTvFields');
+            const book = document.getElementById('editBookFields');
+            const game = document.getElementById('editGameFields');
+            
+            tv.style.display = 'none'; book.style.display = 'none'; game.style.display = 'none';
+
+            if (item.type === 'movie' || item.type === 'tv') {
+                select.innerHTML = `<option value="watchlist">Watchlist</option><option value="watched">Watched</option>`;
+                select.value = item.state || "watchlist";
+                if(item.type === 'tv') {
+                    tv.style.display = 'flex';
+                    document.getElementById('editTvSeason').value = item.tvSeason || 1;
+                    document.getElementById('editTvEpisode').value = item.tvEpisode || 1;
+                }
+            } else if (item.type === 'book') {
+                select.innerHTML = `<option value="reading">Currently Reading</option><option value="completed">Completed</option>`;
+                select.value = item.state || "reading";
+                book.style.display = 'flex';
+                document.getElementById('editBookCurrentPage').value = item.currentPage || 0;
+                document.getElementById('editBookTotalPages').value = item.totalPages || 100;
+            } else if (item.type === 'game') {
+                select.innerHTML = `<option value="playing">Currently Playing</option><option value="beaten">Beaten / Completed</option>`;
+                select.value = item.state || "playing";
+                game.style.display = 'flex';
+                document.getElementById('editGameProgress').value = item.progress || 0;
+            }
+            document.getElementById('editModal').style.display = 'flex';
+        };
+        window.closeEditModal = () => { document.getElementById('editModal').style.display = 'none'; };
+
+        // تحديث الكارت المستهدف فقط موضعيًا لتجنب الوميض نهائيًا
+        window.saveEditItem = async () => {
+            const id = currentEditId;
+            const item = window.shelfItems[id];
+            const name = document.getElementById('editItemName').value;
+            const platform = document.getElementById('editItemPlatform').value;
+            const state = document.getElementById('editItemStateSelect').value;
+
+            if(!name) return alert("Name required!");
+            let updates = { name, platform, state };
+
+            if(item.type === 'tv') {
+                updates.tvSeason = Number(document.getElementById('editTvSeason').value) || 1;
+                updates.tvEpisode = Number(document.getElementById('editTvEpisode').value) || 1;
+            } else if(item.type === 'book') {
+                updates.currentPage = Number(document.getElementById('editBookCurrentPage').value) || 0;
+                updates.totalPages = Number(document.getElementById('editBookTotalPages').value) || 100;
+                if(updates.currentPage >= updates.totalPages) updates.state = 'completed';
+            } else if(item.type === 'game') {
+                updates.progress = Number(document.getElementById('editGameProgress').value) || 0;
+                if(updates.progress >= 100) updates.state = 'beaten';
+            }
+
+            // تحديث محلي فوري للكاش والدوم لمنع ومضة التحميل
+            window.shelfItems[id] = { ...item, ...updates };
+            document.getElementById(`card-${id}`).innerHTML = getCardInnerHtml(id, window.shelfItems[id]);
+            
+            document.getElementById('editModal').style.display = 'none';
+            await updateDoc(doc(db, "myShelfItems", id), updates);
+        };
+
+        // الأكشنز السريعة الموضعية (Zero Flicker)
+        window.handleSmartAction = async (id, type, btnElement) => {
+            const item = window.shelfItems[id];
+            let updates = {};
+
+            if (type === 'movie') {
+                updates.state = "watched";
+            } else if (type === 'tv') {
+                updates.tvEpisode = (item.tvEpisode || 1) + 1;
+            }
+
+            window.shelfItems[id] = { ...item, ...updates };
+            document.getElementById(`card-${id}`).innerHTML = getCardInnerHtml(id, window.shelfItems[id]);
+            await updateDoc(doc(db, "myShelfItems", id), updates);
+        };
+
+        window.toggleLike = async (element, id, currentLikeStatus) => {
+            const newState = !currentLikeStatus;
+            window.shelfItems[id].isLiked = newState;
+            element.innerHTML = newState ? "❤️" : "♡";
+            if (newState) element.classList.add('heart-liked'); else element.classList.remove('heart-liked');
+            await updateDoc(doc(db, "myShelfItems", id), { isLiked: newState });
+        };
+
+        // حفظ عنصر جديد
+        window.saveItem = async () => {
+            const name = document.getElementById('itemName').value;
+            const platform = document.getElementById('itemPlatform').value;
+            const state = document.getElementById('itemStateSelect').value;
+
+            if(!name) return alert("Name required!");
+
+            let newItem = { 
+                type: currentType, 
+                name, 
+                platform, 
+                state,
+                isLiked: false
+            };
+
+            // أضف حقول خاصة حسب النوع
+            if(currentType === 'tv') {
+                newItem.tvSeason = Number(document.getElementById('tvSeason').value) || 1;
+                newItem.tvEpisode = Number(document.getElementById('tvEpisode').value) || 1;
+            } else if(currentType === 'book') {
+                newItem.currentPage = Number(document.getElementById('bookCurrentPage').value) || 0;
+                newItem.totalPages = Number(document.getElementById('bookTotalPages').value) || 100;
+            } else if(currentType === 'game') {
+                newItem.progress = Number(document.getElementById('gameProgress').value) || 0;
+            }
+
+            const docRef = await addDoc(collection(db, "myShelfItems"), newItem);
+            window.shelfItems[docRef.id] = newItem;
+
+            // أضف الكارت الجديد للقائمة
+            const listId = currentType === 'movie' ? 'movieList' : currentType === 'tv' ? 'tvList' : currentType === 'book' ? 'bookList' : 'gameList';
+            const card = document.createElement('div');
+            card.id = `card-${docRef.id}`;
+            card.className = 'card';
+            card.innerHTML = getCardInnerHtml(docRef.id, newItem);
+            document.getElementById(listId).appendChild(card);
+
+            // امسح الحقول وأغلق النافذة
+            document.getElementById('itemName').value = '';
+            document.getElementById('itemPlatform').value = '';
+            window.closeAddModal();
+        };
+
+        // تحميل جميع العناصر من Firestore
+        window.loadItems = async () => {
+            const querySnapshot = await getDocs(collection(db, "myShelfItems"));
+            window.shelfItems = {};
+
+            querySnapshot.forEach((doc) => {
+                const data = doc.data();
+                window.shelfItems[doc.id] = data;
+
+                // حدد القائمة حسب النوع
+                const listId = data.type === 'movie' ? 'movieList' : data.type === 'tv' ? 'tvList' : data.type === 'book' ? 'bookList' : 'gameList';
+                
+                const card = document.createElement('div');
+                card.id = `card-${doc.id}`;
+                card.className = 'card';
+                card.innerHTML = getCardInnerHtml(doc.id, data);
+                document.getElementById(listId).appendChild(card);
+            });
+        };
+
+        // تحميل العناصر عند تحميل الصفحة
+        window.loadItems();
+    </script>
+</body>
+</html>
